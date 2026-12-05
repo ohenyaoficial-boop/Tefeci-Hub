@@ -53,7 +53,8 @@ A placeholder secret binding currently exists so the Worker can be deployed. **I
 Optional Worker variables:
 - `LOOTLABS_TIER_ID` — default `1`
 - `LOOTLABS_TASK_COUNT` — default `1`
-- `LOOTLABS_THEME` — default `1`\n- `BLOCKED_ASNS` — optional comma-separated ASN deny-list for verified abusive hosting/VPN networks; empty by default.
+- `LOOTLABS_THEME` — default `1`
+- `BLOCKED_ASNS` — optional comma-separated ASN deny-list for verified abusive hosting/VPN networks; empty by default.
 
 ### 3. Configure LootLabs postback
 
@@ -84,9 +85,10 @@ Replace only `MainScriptURL` with the raw URL of the actual TEFECI HUB main payl
 - LootLabs API token stays in Cloudflare Worker Secrets, never in the Lua client.
 - D1 stores SHA-256 hashes of session and device tokens.
 - One Roblox user ID is paired with one locally stored device ID.
-- Key-link creation is limited to 8 attempts per IP per minute and 8 attempts per Roblox account per minute, so rotating IPs alone does not bypass the account throttle.\n- Optional `BLOCKED_ASNS` checks Cloudflare's observed client ASN against a deny-list; configure it as a Worker variable only after verifying the ASN. This is not a universal VPN detector.\n- The backend binds each pending LootLabs completion to the exact starting IP. A VPN/proxy IP change during the task is rejected.
+- Key-link creation is limited to 8 attempts per IP per minute and 8 attempts per Roblox account per minute, so rotating IPs alone does not bypass the account throttle.
+- Optional `BLOCKED_ASNS` checks Cloudflare's observed client ASN against a deny-list; configure it as a Worker variable only after verifying the ASN. This is not a universal VPN detector.
+- The backend binds each pending LootLabs completion to the exact starting IP. A VPN/proxy IP change during the task is rejected.
 - Pending links expire after 2 hours; processed postback IDs are retained for 7 days.
-- A VPN/IP change between link creation and task completion can cause IP validation to fail.
 - Executor-side device files can be deleted or spoofed; this is a deterrent, not unbreakable client security.
 - `HUB/SecretCode.lua` is client-side only. Do not treat it as a substitute for server-side game authorization.
 
