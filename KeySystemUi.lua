@@ -6,7 +6,7 @@
 
 local Config = {
     HubName = "TEFECI HUB",
-    ApiUrl = "https://YOUR-RAILWAY-DOMAIN",
+    ApiUrl = "https://tefeci-hub-site.adanalironaldo131.workers.dev",
     MainScriptURL = "https://YOUR-RAW-MAIN-SCRIPT-URL",
     SessionFile = "tefeci_lootlabs_session.json",
     DeviceFile = "tefeci_device_id.txt",
