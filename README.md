@@ -33,7 +33,7 @@ The landing website is deployed on Cloudflare Workers:
 - https://tefeci-hub-site.adanalironaldo131.workers.dev
 - Health endpoint: https://tefeci-hub-site.adanalironaldo131.workers.dev/health
 
-The website includes a responsive TEFECI HUB landing page, feature overview, setup steps, FAQ, and browser-language persistence. It is separate from the key API so the LootLabs secret remains server-side.
+The website includes a responsive TEFECI HUB landing page, 18-language selector with immediate switching and saved preference, country flag images fetched from REST Countries API (FlagCDN fallback), feature overview, setup steps, and FAQ. It is separate from the key API so the LootLabs secret remains server-side.
 
 ## 1. Deploy the backend to Railway
 
