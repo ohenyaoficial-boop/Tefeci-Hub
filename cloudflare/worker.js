@@ -1,4 +1,4 @@
-const SITE = String.raw\`<!doctype html>
+const SITE = String.raw`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -40,7 +40,7 @@ var saved=localStorage.getItem("tefeci-lang");var browser=(navigator.language||"
 function apply(code){var data=dict[code]||dict.en;document.documentElement.lang=code;document.documentElement.dir=code==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i]").forEach(function(el){var k=el.getAttribute("data-i");if(data[k])el.textContent=data[k]});select.value=code;localStorage.setItem("tefeci-lang",code)}
 select.addEventListener("change",function(){apply(this.value)});apply(initial);document.getElementById("year").textContent=new Date().getFullYear();
 })();
-</script></body></html>\`;
+</script></body></html>`;
 export default {
  async fetch(request) {
   const url = new URL(request.url);
