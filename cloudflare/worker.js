@@ -310,7 +310,7 @@ export default {
       "Content-Type":"application/json",
       "Accept":"application/json"
      },
-     body:JSON.stringify({title:"TEFECI HUB 12H",url:destination,tier_id:1,number_of_tasks:3,theme}),
+     body:JSON.stringify({title:"TEFECI HUB 12H",url:destination,tier_id:tierId,number_of_tasks:taskCount,theme}),
      signal:AbortSignal.timeout(20000)
     });
     const rawBody = await apiResponse.text();
@@ -344,6 +344,7 @@ export default {
      return null;
     };
     let lootUrl=readLootResult(lootMessage) || readLootResult(data);
+    if (typeof lootUrl==="string") { try { const parsed=new URL(lootUrl); if(parsed.protocol!=="https:" || !/(^|\\.)loot-link\\.com$/i.test(parsed.hostname)) lootUrl=null; } catch (_) { lootUrl=null; } }
     if (!apiResponse.ok || data.type==="error" || typeof lootUrl!=="string" || !lootUrl.trim()) {
      let providerMessage = "";
      if (typeof lootMessage === "string") providerMessage = lootMessage;
@@ -360,7 +361,9 @@ export default {
       httpStatus:apiResponse.status,type:data.type||"unknown",
       message:providerMessage.slice(0,500),
       responseKeys:Object.keys(data||{}),
+      messageType:typeof lootMessage,
       messageKeys:lootMessage && typeof lootMessage==="object" ? Object.keys(lootMessage) : [],
+      hasShortCode:!!(lootMessage && typeof lootMessage==="object" && typeof lootMessage.short==="string" && lootMessage.short.trim()),
       hasResolvedLootUrl:!!lootUrl,
       settings:{tierId,taskCount,theme}
      });
