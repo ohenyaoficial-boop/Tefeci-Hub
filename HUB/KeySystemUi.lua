@@ -294,14 +294,8 @@ WindUI:SetLanguage(currentLanguage)
 local Window = WindUI:CreateWindow({
     Title = "loc:TITLE",
     Author = "loc:AUTHOR",
-    Icon = (function()
-        for _, lang in ipairs(Languages) do
-            if lang.code == currentLanguage then
-                return flagByLanguage[lang.country] or lang.flag
-            end
-        end
-        return "shield-check"
-    end)(),
+    -- Built-in icon avoids WindUI Frame/ImageLabel mismatch on mobile.
+    Icon = "shield-check",
     Theme = "Dark",
     Folder = "TEFECI-HUB",
     NewElements = true
