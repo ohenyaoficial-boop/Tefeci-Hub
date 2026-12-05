@@ -248,21 +248,35 @@ export default {
     const rawBody = await apiResponse.text();
     let data = {};
     try { data = JSON.parse(rawBody); } catch (_) {}
-    const lootUrl = data && data.message && typeof data.message === "object" ? data.message.loot_url : null;
+    const lootMessage = data && data.message;
+    const lootUrl = lootMessage && typeof lootMessage === "object" ? lootMessage.loot_url : null;
     if (!apiResponse.ok || data.type==="error" || typeof lootUrl!=="string" || !lootUrl.trim()) {
-     const providerMessage = typeof data.message === "string" ? data.message :
-      (typeof data.error === "string" ? data.error : "");
+     let providerMessage = "";
+     if (typeof lootMessage === "string") providerMessage = lootMessage;
+     else if (lootMessage && typeof lootMessage === "object") {
+      providerMessage = [lootMessage.error,lootMessage.message,lootMessage.details]
+       .filter(value=>typeof value==="string" && value.trim()).join(" | ");
+      if (!providerMessage && lootMessage.errors) {
+       try { providerMessage = JSON.stringify(lootMessage.errors); } catch (_) {}
+      }
+     }
+     if (!providerMessage && typeof data.error === "string") providerMessage = data.error;
+     if (!providerMessage && data.type === "error") providerMessage = "LootLabs returned type=error without a readable message.";
      console.error("LootLabs create-link rejected",{
-      status:apiResponse.status,type:data.type||"unknown",
-      message:providerMessage.slice(0,300),
+      httpStatus:apiResponse.status,type:data.type||"unknown",
+      message:providerMessage.slice(0,500),
+      responseKeys:Object.keys(data||{}),
       settings:{tierId,taskCount,theme}
      });
-     const safeMessage = providerMessage && providerMessage.length < 220
-      ? "LootLabs: "+providerMessage
-      : (apiResponse.status===401 || apiResponse.status===403
-       ? "LootLabs API token rejected. Check the API key in Cloudflare Secrets."
-       : "LootLabs API rejected the request (HTTP "+apiResponse.status+"). Check creator profile details and API settings.");
-     return json({ok:false,error:safeMessage},502);
+     let safeMessage;
+     if (apiResponse.status===401 || apiResponse.status===403) {
+      safeMessage = "LootLabs API token rejected. Check the API key in Cloudflare Secrets.";
+     } else if (providerMessage) {
+      safeMessage = "LootLabs: "+providerMessage.slice(0,220);
+     } else {
+      safeMessage = "LootLabs link creation failed (HTTP "+apiResponse.status+", type="+String(data.type||"unknown")+"). Check Creator Details in your LootLabs profile and API settings.";
+     }
+     return json({ok:false,error:safeMessage,providerType:String(data.type||"unknown"),providerHttpStatus:apiResponse.status},502);
     }
     let parsedLoot;
     try { parsedLoot=new URL(lootUrl); } catch(e) { return json({ok:false,error:"LootLabs returned an invalid URL."},502); }
