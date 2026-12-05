@@ -69,7 +69,7 @@ export default {
   const now = Date.now();
   const accessMs = 24*60*60*1000;
   const pendingMs = 2*60*60*1000;
-  const validUser = value => /^\\d{1,20}$/.test(String(value||""));
+  const validUser = value => /^\d{1,20}$/.test(String(value||""));
   const randomHex = (length=48) => {
    const bytes = new Uint8Array(length/2); crypto.getRandomValues(bytes);
    return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
