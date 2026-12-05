@@ -1,19 +1,35 @@
 # TEFECI HUB — LootLabs + WindUI Key System
 
-This repository contains a WindUI key-system loader and a Node.js backend that grants **24 hours of access** after a verified LootLabs postback.
+WindUI key gate with **18 languages**, API-fetched country flags, and a Node.js backend that grants **24 hours of access** after a verified LootLabs postback.
 
 ## Files
 
-- `KeySystemUi.lua.txt` — Roblox executor loader using the official WindUI custom-service API.
-- `SecretCode.lua.txt` — optional guard to place at the top of the protected main payload.
+- `KeySystemUi.lua` — Roblox executor loader and multilingual WindUI key screen.
+- `SecretCode.lua` — optional guard to place at the top of the protected main payload.
 - `server.js` — Railway backend and LootLabs postback receiver.
 - `.env.example` — required Railway environment variables.
+
+## Languages
+
+Turkish, English, German, French, Spanish, Portuguese, Russian, Arabic, Chinese, Japanese, Korean, Italian, Polish, Dutch, Indonesian, Hindi, Vietnamese, and Thai.
+
+The selected language is saved locally. The script detects the Roblox locale on first launch, then allows manual selection from the language dropdown.
+
+## Flag API
+
+The loader requests country flag metadata from the REST Countries API:
+
+```text
+https://restcountries.com/v3.1/alpha?codes=tr,us,de,fr,es,br,ru,sa,cn,jp,kr,it,pl,nl,id,in,vn,th&fields=cca2,flags
+```
+
+The returned PNG flag URLs are used as the WindUI window icon when the language changes. If the API is unavailable, the loader falls back to FlagCDN URLs.
 
 ## 1. Deploy the backend to Railway
 
 1. Create a Railway project from this repository.
-2. Set the start command to `npm start` (or let Railway detect package.json).
-3. Add a Railway Volume mounted at `/data`. This is required so session and access data survive restarts/redeploys.
+2. Set the start command to `npm start`.
+3. Add a Railway Volume mounted at `/data` so access/session data survives restarts.
 4. Add these Railway Variables:
 
 | Variable | Value |
@@ -39,12 +55,12 @@ Keep all three placeholders exactly as shown. LootLabs returns the link's `puid`
 
 ## 3. Configure the Lua loader
 
-Open `KeySystemUi.lua.txt` and replace:
+Open `KeySystemUi.lua` and replace:
 
 - `https://YOUR-RAILWAY-DOMAIN` with your Railway domain.
 - `https://YOUR-RAW-MAIN-SCRIPT-URL` with the raw URL of your actual TEFECI HUB main script.
 
-Players press **Get Key**, complete LootLabs tasks, then press **Verify**. The backend grants access for 24 hours after the valid postback.
+The key screen provides **GET KEY**, **VERIFY ACCESS**, a saved language selector, and 24-hour status. The selected language is persisted locally.
 
 ## 4. Important notes
 
