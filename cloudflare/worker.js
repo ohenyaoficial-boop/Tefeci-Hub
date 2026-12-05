@@ -180,6 +180,9 @@ select.addEventListener("change",function(){apply(this.value)});apply(initial);d
 
 })();
 </script></body></html>`;
+export default {
+ async fetch(request, env) {
+  const url = new URL(request.url);
   const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
   const json = (data,status=200) => new Response(JSON.stringify(data),{status,headers});
   const text = (body,status=200) => new Response(body,{status,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
