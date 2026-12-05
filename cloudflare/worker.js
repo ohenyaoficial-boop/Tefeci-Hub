@@ -77,6 +77,19 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 .game-card.added-card .game-art{background:linear-gradient(135deg,#18294a,#17142d)}
 @media(max-width:600px){.game-adder{grid-template-columns:1fr}.game-adder button{padding:13px}.game-art{height:150px}}
 @media(prefers-reduced-motion:reduce){.game-card,.roblox-cover,.game-adder button{transition:none!important}.art-ring{animation:none!important}}
+
+/* TEFECI HUB — polished discovery experience */
+:root{--glass:rgba(17,25,43,.68);--edge:rgba(142,178,255,.2)}
+html{scroll-behavior:smooth}body{background-image:radial-gradient(ellipse at 50% -18%,#19438b88,transparent 55%),radial-gradient(ellipse at 92% 38%,#522e9b38,transparent 38%),linear-gradient(180deg,#070b15,#090d18 60%,#070a12)}
+.nav{position:sticky;top:0;z-index:20;background:#080d18bd;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom-color:#91b8ff20}
+.mark{background:linear-gradient(135deg,#0b7cff,#16d5ff 55%,#5a70ff);box-shadow:0 0 0 1px #8ce8ff55,0 0 28px #168fff66}
+.hero{padding-top:100px;padding-bottom:78px}.hero h1{text-shadow:0 12px 55px #3c72ff28}.hero .stats .stat{background:linear-gradient(145deg,#17233bcc,#0c1323c9);border-color:#9bbaff25;backdrop-filter:blur(18px)}
+.library-shell{border-radius:28px}.game-adder{background:linear-gradient(120deg,#0c8fff14,#9d72ff12);border-color:#84b7ff35}.game-adder button{min-height:48px}.game-adder button:disabled{opacity:.55;cursor:wait;transform:none}.game-adder input::placeholder{color:#7f91b2}
+.roblox-search-results:empty{display:none!important}.roblox-search-results{margin-top:5px}.roblox-search-results .game-card{animation:resultRise .45s both}.roblox-search-results .game-card:nth-child(2){animation-delay:.04s}.roblox-search-results .game-card:nth-child(3){animation-delay:.08s}.roblox-search-results .game-card:nth-child(4){animation-delay:.12s}
+@keyframes resultRise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.roblox-creator{color:#a8c9ff!important;font-size:12px!important;margin-bottom:5px!important}.roblox-description{min-height:54px!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.roblox-metrics{display:flex;gap:15px;flex-wrap:wrap;color:#94a8c8;font-size:11px;margin:0 0 14px}.roblox-metrics b{color:#7de0ff;font-size:13px}.copy-place{font-size:11px}.game-art .roblox-cover{background:#121d34}.game-card.added-card .game-art{height:170px}
+.game-card .game-info{padding:18px}.game-card .game-actions .small-btn{min-height:40px}.library-search:focus{border-color:#75aaff;box-shadow:0 0 0 4px #5b91ff1c}
+@media(max-width:720px){.hero{padding-top:70px}.hero h1{font-size:clamp(39px,12vw,60px)}.library-shell{padding:15px}.roblox-search-results{grid-template-columns:1fr!important}.game-card.added-card .game-art{height:190px}.game-adder{padding:12px}}
 </style></head>
 <body>
 <header class="wrap nav"><a class="brand" href="#"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 3 20 7v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><span>TEFECI HUB</span></a><div class="navright"><a class="navlink" href="#features" data-i="features">Features</a><a class="navlink" href="#steps" data-i="how">How it works</a><a class="navlink" href="#faq" data-i="faq">FAQ</a><img id="countryFlag" width="24" height="17" alt="" style="border-radius:3px;object-fit:cover"><select class="lang" id="lang" aria-label="Language"></select></div></header>
@@ -126,8 +139,9 @@ select.addEventListener("change",function(){apply(this.value)});apply(initial);d
  if(!input||!button||!results)return;
  const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function render(item){
-  const card=document.createElement('article');card.className='game-card added-card';card.dataset.search=(item.name+' roblox '+(item.creator||'')).toLowerCase();card.dataset.category='simulation';
-  card.innerHTML='<div class="game-art"><img class="roblox-cover" loading="lazy" referrerpolicy="no-referrer" src="'+esc(item.image)+'" alt="'+esc(item.name)+' game icon"><span class="game-overlay">ROBLOX EXPERIENCE</span></div><div class="game-info"><div class="card-meta"><span class="library-tag">ROBLOX · API</span><span class="live-dot">LIVE DATA</span></div><h3>'+esc(item.name)+'</h3><p>'+esc(item.creator||'Roblox experience')+' · Place ID: '+esc(item.placeId)+'</p><div class="game-actions"><a class="small-btn" href="https://www.roblox.com/games/'+encodeURIComponent(item.placeId)+'" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Open on Roblox ↗</a></div></div>';
+  const card=document.createElement('article');card.className='game-card added-card';card.dataset.search=(item.name+' roblox '+(item.creator||'')+' '+(item.genre||'')).toLowerCase();card.dataset.category='simulation';
+  const fmt=n=>new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1}).format(Number(n)||0);
+  card.innerHTML='<div class="game-art"><img class="roblox-cover" loading="lazy" referrerpolicy="no-referrer" src="'+esc(item.image)+'" alt="'+esc(item.name)+' official Roblox icon"><span class="game-overlay">ROBLOX EXPERIENCE</span></div><div class="game-info"><div class="card-meta"><span class="library-tag">ROBLOX · OFFICIAL DATA</span><span class="live-dot">LIVE</span></div><h3>'+esc(item.name)+'</h3><p class="roblox-creator">'+esc(item.creator||'Roblox creator')+'</p><p class="roblox-description">'+esc(item.description||'Discover this Roblox experience.')+'</p><div class="roblox-metrics"><span><b>'+fmt(item.playing)+'</b> playing</span><span><b>'+fmt(item.visits)+'</b> visits</span></div><div class="game-actions"><a class="small-btn primary" href="https://www.roblox.com/games/'+encodeURIComponent(item.placeId)+'" target="_blank" rel="noopener noreferrer">Open Roblox ↗</a><button class="small-btn copy-place" type="button" data-place="'+esc(item.placeId)+'">Copy Place ID</button></div></div>';
   results.appendChild(card);
  }
  async function search(){
@@ -141,6 +155,7 @@ select.addEventListener("change",function(){apply(this.value)});apply(initial);d
   }catch(error){status.textContent=error.message||'Could not search Roblox right now.';}
   finally{button.disabled=false;button.textContent='⌕ Search Roblox';}
  }
+ results.addEventListener('click',async e=>{const btn=e.target.closest('.copy-place');if(!btn)return;try{await navigator.clipboard.writeText(btn.dataset.place);btn.textContent='Copied ✓';setTimeout(()=>btn.textContent='Copy Place ID',1600);}catch(_){status.textContent='Copy is unavailable in this browser.';}});
  button.addEventListener('click',search);input.addEventListener('keydown',e=>{if(e.key==='Enter')search();});
 })();
 
@@ -386,41 +401,50 @@ export default {
    const query=String(url.searchParams.get("q")||"").trim().slice(0,80);
    if(query.length<2) return json({ok:false,error:"Search needs at least 2 characters."},400);
    try {
-    const searchUrl="https://apis.roblox.com/search-api/omni-search?searchQuery="+encodeURIComponent(query)+"&sessionId=tefeci-hub&pageType=all";
-    const searchResponse=await fetch(searchUrl,{headers:{"accept":"application/json","user-agent":"TEFECI-HUB/1.0"},signal:AbortSignal.timeout(12000)});
-    if(!searchResponse.ok) return json({ok:false,error:"Roblox search API returned HTTP "+searchResponse.status+"."},502);
+    const searchUrl=new URL("https://apis.roblox.com/search-api/omni-search");
+    searchUrl.searchParams.set("SearchQuery",query);
+    searchUrl.searchParams.set("SessionId","tefeci-hub-web");
+    const searchResponse=await fetch(searchUrl.toString(),{headers:{"accept":"application/json","user-agent":"Mozilla/5.0 TEFECI-HUB"},signal:AbortSignal.timeout(12000)});
+    if(!searchResponse.ok) return json({ok:false,error:"Roblox search returned HTTP "+searchResponse.status+". Try again shortly."},502);
     const payload=await searchResponse.json();
     const found=new Map();
     const visit=(node,depth)=>{
-     if(!node||typeof node!=="object"||depth>8)return;
+     if(!node||typeof node!=="object"||depth>12)return;
      if(Array.isArray(node)){for(const value of node)visit(value,depth+1);return;}
-     const id=node.rootPlaceId||node.placeId||node.rootPlaceID;
-     const name=node.name||node.title;
+     const id=node.rootPlaceId||node.rootPlaceID||node.placeId||node.placeID;
      const universe=node.universeId||node.universeID;
-     if(id&&name&&/^\\d+$/.test(String(id))&&String(name).length>1){
-      const key=String(id);if(!found.has(key))found.set(key,{placeId:key,universeId:universe?String(universe):null,name:String(name).slice(0,100),creator:String(node.creatorName||node.creator&&node.creator.name||node.authorName||"").slice(0,80)});
+     const name=node.name||node.title||node.displayName;
+     if(id&&/^\d+$/.test(String(id))&&name&&String(name).trim().length>1){
+      const key=String(id);
+      if(!found.has(key))found.set(key,{placeId:key,universeId:universe&&/^\d+$/.test(String(universe))?String(universe):null,name:String(name).trim().slice(0,100),creator:String(node.creatorName||node.creator&&node.creator.name||node.authorName||node.creatorDisplayName||"").slice(0,80)});
      }
-     for(const [key,value] of Object.entries(node)) if(value&&typeof value==="object")visit(value,depth+1);
+     for(const value of Object.values(node))if(value&&typeof value==="object")visit(value,depth+1);
     };
     visit(payload,0);
-    let games=[...found.values()].slice(0,12);
-    if(!games.length)return json({ok:true,games:[]});
-    const unresolved=games.filter(game=>!game.universeId);
-    for(const game of unresolved){
+    let games=[...found.values()].slice(0,20);
+    if(!games.length)return new Response(JSON.stringify({ok:true,games:[],source:"Roblox Search API"}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=30","access-control-allow-origin":"*"}});
+    await Promise.all(games.filter(g=>!g.universeId).map(async game=>{
      try{
       const detail=await fetch("https://apis.roblox.com/universes/v1/places/"+encodeURIComponent(game.placeId)+"/universe",{headers:{"accept":"application/json"},signal:AbortSignal.timeout(7000)});
       if(detail.ok){const d=await detail.json();if(d.universeId)game.universeId=String(d.universeId);}
      }catch(_){}
-    }
-    const ids=games.filter(g=>g.universeId).map(g=>g.universeId);
-    let icons={};
+    }));
+    const ids=[...new Set(games.filter(g=>g.universeId).map(g=>g.universeId))];
+    let metadata={},icons={};
     if(ids.length){
-     const thumb=await fetch("https://thumbnails.roblox.com/v1/games/icons?universeIds="+encodeURIComponent(ids.join(","))+"&size=512x512&format=Png&isCircular=false",{headers:{"accept":"application/json"},signal:AbortSignal.timeout(10000)});
-     if(thumb.ok){const td=await thumb.json();for(const item of td.data||[])if(item.imageUrl)icons[String(item.targetId)]=item.imageUrl;}
+     const [metaResponse,iconResponse]=await Promise.all([
+      fetch("https://games.roblox.com/v1/games?universeIds="+encodeURIComponent(ids.join(",")),{headers:{"accept":"application/json"},signal:AbortSignal.timeout(10000)}),
+      fetch("https://thumbnails.roblox.com/v1/games/icons?universeIds="+encodeURIComponent(ids.join(","))+"&size=512x512&format=Png&isCircular=false",{headers:{"accept":"application/json"},signal:AbortSignal.timeout(10000)})
+     ]);
+     if(metaResponse.ok){const md=await metaResponse.json();for(const item of md.data||[])metadata[String(item.id)]=item;}
+     if(iconResponse.ok){const td=await iconResponse.json();for(const item of td.data||[])if(item.imageUrl)icons[String(item.targetId)]=item.imageUrl;}
     }
-    games=games.map(game=>({...game,image:game.universeId?icons[game.universeId]||"":""})).filter(game=>game.image);
-    return json({ok:true,games});
-   }catch(error){console.error("Roblox search failed",error);return json({ok:false,error:"Could not reach Roblox search services. Try again shortly."},502);}
+    games=games.map(game=>{
+     const meta=game.universeId?metadata[game.universeId]||{}:{};
+     return {...game,name:meta.name||game.name,creator:meta.creator&&meta.creator.name||game.creator,description:String(meta.description||"").slice(0,240),playing:Number(meta.playing||0),visits:Number(meta.visits||0),favorites:Number(meta.favoritedCount||0),genre:meta.genre||"",image:game.universeId?icons[game.universeId]||"":""};
+    }).filter(game=>game.image);
+    return new Response(JSON.stringify({ok:true,games,source:"Roblox Search, Games and Thumbnails APIs"}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=60","access-control-allow-origin":"*"}});
+   }catch(error){console.error("Roblox search failed",error);return json({ok:false,error:"Roblox services could not be reached. Please try again."},502);}
   }
   if (url.pathname === "/api/roblox/game" && request.method === "GET") {
    const placeId=String(url.searchParams.get("placeId")||"");
