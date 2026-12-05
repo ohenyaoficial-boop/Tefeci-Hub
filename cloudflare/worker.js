@@ -340,8 +340,9 @@ export default {
     const session = await env.DB.prepare("SELECT token_hash FROM sessions WHERE user_id=?").bind(userId).first();
     if (!session || !token || await sha256(token)!==session.token_hash) return json({ok:false,error:"Session is not valid. Press Get Key again."},401);
     const entitlement = await env.DB.prepare("SELECT expires_at FROM entitlements WHERE user_id=?").bind(userId).first();
-    const expiresAt = entitlement && entitlement.expires_at>now ? entitlement.expires_at : 0;
-    return json({ok:true,active:expiresAt>0,expiresAt,remainingMs:Math.max(0,expiresAt-now)});
+    const expiresAt = entitlement ? Number(entitlement.expires_at) : 0;
+    const active = expiresAt>now;
+    return json({ok:true,active,expiresAt,remainingMs:Math.max(0,expiresAt-now)});
    } catch(e) { console.error("key status error",e); return json({ok:false,error:"Cloudflare key service error."},500); }
   }
   if (url.pathname === "/api/lootlabs/postback" && request.method === "GET") {
