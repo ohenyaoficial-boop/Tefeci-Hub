@@ -88,12 +88,12 @@ local function createLootLink()
     }, sessionToken)
 
     if not response then return false, err end
-    if response.active then return true, "Access is already active." end
 
     if response.sessionToken then
         sessionToken = response.sessionToken
         saveSession(sessionToken)
     end
+    if response.active then return true, "Access is already active." end
     if type(response.lootUrl) ~= "string" then
         return false, "LootLabs did not return a link."
     end
