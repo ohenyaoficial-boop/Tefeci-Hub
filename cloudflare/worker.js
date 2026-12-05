@@ -344,7 +344,7 @@ export default {
      return null;
     };
     let lootUrl=readLootResult(lootMessage) || readLootResult(data);
-    if (typeof lootUrl==="string") { try { const parsed=new URL(lootUrl); if(parsed.protocol!=="https:" || !/(^|\\.)loot-link\\.com$/i.test(parsed.hostname)) lootUrl=null; } catch (_) { lootUrl=null; } }
+    if (typeof lootUrl==="string") { try { const parsed=new URL(lootUrl); if(parsed.protocol!=="https:" || !/(^|\.)loot-link\.com$/i.test(parsed.hostname)) lootUrl=null; } catch (_) { lootUrl=null; } }
     if (!apiResponse.ok || data.type==="error" || typeof lootUrl!=="string" || !lootUrl.trim()) {
      let providerMessage = "";
      if (typeof lootMessage === "string") providerMessage = lootMessage;
