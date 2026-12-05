@@ -153,7 +153,8 @@ export default {
      "HUB/main.lua",
      "HUB/KeySystemUi.lua",
      "HUB/SecretCode.lua",
-     "Games/AdoptMe/main.lua"
+     "Games/AdoptMe/main.lua",
+     "Games/AdoptMe/payload.enc"
     ]);
     if (!allowedFiles.has(requestedPath)) return text("File not allowed.",404);
     const ref = "feature/lootlabs-windui-key-system";
