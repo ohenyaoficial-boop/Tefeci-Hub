@@ -162,7 +162,7 @@ export default {
   const text = (body,status=200) => new Response(body,{status,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const now = Date.now();
-  const accessMs = 24*60*60*1000;
+  const accessMs = 12*60*60*1000;
   // Optional ASN deny-list. Configure comma-separated ASN numbers in Worker vars.
   // Avoid blanket VPN blocking by default because ASN ownership can change.
   const clientAsn = String((request.cf && request.cf.asn) || "");
@@ -182,7 +182,6 @@ export default {
   const cleanExpired = async () => {
    await env.DB.batch([
     env.DB.prepare("DELETE FROM pending WHERE created_at < ?").bind(now-pendingMs),
-    env.DB.prepare("DELETE FROM entitlements WHERE expires_at <= ?").bind(now),
     env.DB.prepare("DELETE FROM used_postbacks WHERE used_at < ?").bind(now-7*24*60*60*1000),
     env.DB.prepare("DELETE FROM rate_limits WHERE window_start < ?").bind(now-24*60*60*1000)
    ]);
@@ -285,7 +284,7 @@ export default {
       "Content-Type":"application/json",
       "Accept":"application/json"
      },
-     body:JSON.stringify({title:"TEFECI HUB 24H",url:destination,tier_id:tierId,number_of_tasks:taskCount,theme}),
+     body:JSON.stringify({title:"TEFECI HUB 12H",url:destination,tier_id:1,number_of_tasks:3,theme}),
      signal:AbortSignal.timeout(20000)
     });
     const rawBody = await apiResponse.text();
@@ -389,7 +388,7 @@ export default {
    } catch(error) { console.error("Roblox game lookup failed",error); return json({ok:false,error:"Could not reach Roblox game services. Try again shortly."},502); }
   }
   if (url.pathname === "/complete") {
-   return new Response("<!doctype html><html lang='tr'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>TEFECI HUB</title><style>body{margin:0;background:#090b12;color:#f5f7ff;font:16px Arial;display:grid;min-height:100vh;place-items:center}.card{max-width:440px;margin:20px;padding:28px;border:1px solid #252b3a;border-radius:18px;background:#111522;text-align:center}h2{color:#65a8ff}p{line-height:1.6;color:#b8c0d4}</style><main class='card'><h2>TEFECI HUB</h2><p>LootLabs görevlerini tamamladıysan Roblox'a dön ve WindUI ekranında Verify Access düğmesine bas.</p><p>24 saatlik erişim sunucu tarafından kontrol edilir.</p></main></html>",{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+   return new Response("<!doctype html><html lang='tr'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>TEFECI HUB</title><style>body{margin:0;background:#090b12;color:#f5f7ff;font:16px Arial;display:grid;min-height:100vh;place-items:center}.card{max-width:440px;margin:20px;padding:28px;border:1px solid #252b3a;border-radius:18px;background:#111522;text-align:center}h2{color:#65a8ff}p{line-height:1.6;color:#b8c0d4}</style><main class='card'><h2>TEFECI HUB</h2><p>LootLabs görevlerini tamamladıysan Roblox'a dön ve WindUI ekranında Verify Access düğmesine bas.</p><p>12 saatlik erişim sunucu tarafından kontrol edilir.</p></main></html>",{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
   }
   if (url.pathname === "/" || url.pathname === "/index.html") return new Response(SITE,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=300","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","content-security-policy":"default-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https:"}});
   return json({ok:false,error:"Not found"},404);
