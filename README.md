@@ -84,7 +84,7 @@ Replace only `MainScriptURL` with the raw URL of the actual TEFECI HUB main payl
 - LootLabs API token stays in Cloudflare Worker Secrets, never in the Lua client.
 - D1 stores SHA-256 hashes of session and device tokens.
 - One Roblox user ID is paired with one locally stored device ID.
-- Key-link creation is limited to 8 attempts per IP per minute.
+- Key-link creation is limited to 8 attempts per IP per minute and 8 attempts per Roblox account per minute, so rotating IPs alone does not bypass the account throttle.\n- Optional `BLOCKED_ASNS` checks Cloudflare's observed client ASN against a deny-list; configure it as a Worker variable only after verifying the ASN. This is not a universal VPN detector.\n- The backend binds each pending LootLabs completion to the exact starting IP. A VPN/proxy IP change during the task is rejected.
 - Pending links expire after 2 hours; processed postback IDs are retained for 7 days.
 - A VPN/IP change between link creation and task completion can cause IP validation to fail.
 - Executor-side device files can be deleted or spoofed; this is a deterrent, not unbreakable client security.
@@ -99,10 +99,10 @@ The GitHub branch `feature/lootlabs-windui-key-system` is the source branch for 
 
 The repository keeps the HUB and game scripts in separate top-level folders. Add each game's entry script at `GAMES/<GameName>/main.lua`. The Adopt Me placeholder is `GAMES/AdoptMe/main.lua`.
 
-Current branch raw loader (the file is intentionally empty until the Adopt Me script is added):
+Current branch HUB bootstrap loader:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/ohenyaoficial-boop/Tefeci-Hub/feature/lootlabs-windui-key-system/GAMES/AdoptMe/main.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ohenyaoficial-boop/Tefeci-Hub/feature/lootlabs-windui-key-system/HUB/main.lua"))()
 ```
 
 When the development branch is merged into `main`, change the raw URL branch segment from `feature/lootlabs-windui-key-system` to `main`.
