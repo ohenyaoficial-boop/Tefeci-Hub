@@ -1,89 +1,93 @@
-# TEFECI HUB — LootLabs + WindUI Key System
+# TEFECI HUB — Cloudflare + LootLabs + WindUI
 
-WindUI key gate with **18 languages**, API-fetched country flags, and a Node.js backend that grants **24 hours of access** after a verified LootLabs postback.
+TEFECI HUB uses **Cloudflare Workers + D1** for the public website, key API, persistent sessions, 24-hour entitlements, rate limiting, and LootLabs postbacks. There is no Railway or separate Node.js server.
+
+## Live Cloudflare deployment
+
+- Website and API: https://tefeci-hub-site.adanalironaldo131.workers.dev
+- Health check: https://tefeci-hub-site.adanalironaldo131.workers.dev/health
+- LootLabs postback: https://tefeci-hub-site.adanalironaldo131.workers.dev/api/lootlabs/postback
+
+The Worker uses the Cloudflare D1 database `tefeci-hub-db` (EU jurisdiction, primary region EEUR). Its binding name is `DB`.
 
 ## Files
 
-- `KeySystemUi.lua` — Roblox executor loader and multilingual WindUI key screen.
-- `SecretCode.lua` — optional guard to place at the top of the protected main payload.
-- `server.js` — Railway backend and LootLabs postback receiver.
-- `cloudflare/worker.js` — TEFECI HUB public landing website, deployed on Cloudflare Workers.
-- `.env.example` — required Railway environment variables.
+- `KeySystemUi.lua` — Roblox executor loader and 18-language WindUI key interface.
+- `SecretCode.lua` — optional client-side guard for the protected main payload.
+- `cloudflare/worker.js` — complete Cloudflare website + key API + LootLabs postback handler.
+- `cloudflare/migrations/0001_key_system.sql` — D1 schema.
+- `README.md` — deployment and configuration guide.
 
-## Languages
+## Supported languages
 
 Turkish, English, German, French, Spanish, Portuguese, Russian, Arabic, Chinese, Japanese, Korean, Italian, Polish, Dutch, Indonesian, Hindi, Vietnamese, and Thai.
 
-The selected language is saved locally. The script detects the Roblox locale on first launch, then allows manual selection from the language dropdown.
+The loader detects Roblox locale on first launch, saves manual language selection, and updates the WindUI language immediately. Country flags are fetched from REST Countries, with a FlagCDN fallback.
 
-## Flag API
+## Cloudflare setup
 
-The loader requests country flag metadata from the REST Countries API:
+### 1. D1 database
 
-```text
-https://restcountries.com/v3.1/alpha?codes=tr,us,de,fr,es,br,ru,sa,cn,jp,kr,it,pl,nl,id,in,vn,th&fields=cca2,flags
-```
+The production database is already created and the schema is applied:
 
-The returned PNG flag URLs are used as the WindUI window icon when the language changes. If the API is unavailable, the loader falls back to FlagCDN URLs.
+- Database: `tefeci-hub-db`
+- Binding: `DB`
+- Tables: `sessions`, `pending`, `entitlements`, `used_postbacks`, `rate_limits`
 
-## Public website
+The database stores only hashed session/device tokens and key-system state. Access expires 24 hours after a valid LootLabs postback.
 
-The landing website is deployed on Cloudflare Workers:
+### 2. Add the LootLabs API token as a Worker Secret
 
-- https://tefeci-hub-site.adanalironaldo131.workers.dev
-- Health endpoint: https://tefeci-hub-site.adanalironaldo131.workers.dev/health
+In Cloudflare Dashboard:
 
-The website includes a responsive TEFECI HUB landing page, 18-language selector with immediate switching and saved preference, country flag images fetched from REST Countries API (FlagCDN fallback), feature overview, setup steps, and FAQ. It is separate from the key API so the LootLabs secret remains server-side.
+1. Open **Workers & Pages**.
+2. Select **tefeci-hub-site**.
+3. Open **Settings → Variables and Secrets**.
+4. Add or replace the secret named `LOOTLABS_API_TOKEN` with your real LootLabs API token.
+5. Save and deploy the updated Worker version if the dashboard requests it.
 
-## 1. Deploy the backend to Railway
+A placeholder secret binding currently exists so the Worker can be deployed. **It is not a valid LootLabs token.** Replace it before expecting key links to generate.
 
-1. Create a Railway project from this repository.
-2. Set the start command to `npm start`.
-3. Add a Railway Volume mounted at `/data` so access/session data survives restarts.
-4. Add these Railway Variables:
+Optional Worker variables:
+- `LOOTLABS_TIER_ID` — default `1`
+- `LOOTLABS_TASK_COUNT` — default `1`
+- `LOOTLABS_THEME` — default `1`
 
-| Variable | Value |
-|---|---|
-| `LOOTLABS_API_TOKEN` | Your LootLabs API token |
-| `PUBLIC_BASE_URL` | Your public Railway HTTPS domain, without trailing slash |
-| `DATA_DIR` | `/data` |
-| `LOOTLABS_TIER_ID` | LootLabs tier (default 1) |
-| `LOOTLABS_TASK_COUNT` | Number of tasks (default 1) |
-| `LOOTLABS_THEME` | LootLabs theme (default 1) |
+### 3. Configure LootLabs postback
 
-Never put `LOOTLABS_API_TOKEN` in the Lua file or publish it in a client script.
-
-## 2. Configure LootLabs postback
-
-In LootLabs Advanced settings, enable Postback and set:
+In LootLabs Advanced settings, enable Postback and paste this exact URL:
 
 ```text
-https://YOUR-RAILWAY-DOMAIN/api/lootlabs/postback?click_id={CLICK_ID}&ip={IP}&unique_id={UNIQUE_ID}
+https://tefeci-hub-site.adanalironaldo131.workers.dev/api/lootlabs/postback?click_id={CLICK_ID}&ip={IP}&unique_id={UNIQUE_ID}
 ```
 
-Keep all three placeholders exactly as shown. LootLabs returns the link's `puid` as `click_id`; the backend checks the click, IP and unique postback ID before granting access.
+Keep all three placeholders exactly as shown. LootLabs returns the link's `puid` as `click_id`; the Worker checks the click ID, reported IP, pending-link expiry, and unique postback ID before granting access.
 
-## 3. Configure the Lua loader
+### 4. Loader configuration
 
-Open `KeySystemUi.lua` and replace:
+`KeySystemUi.lua` already points to the Cloudflare Worker API.
 
-- `https://YOUR-RAILWAY-DOMAIN` with your Railway domain.
-- `https://YOUR-RAW-MAIN-SCRIPT-URL` with the raw URL of your actual TEFECI HUB main script.
+Replace only `MainScriptURL` with the raw URL of the actual TEFECI HUB main payload. The main payload was not present in this repository, so that value remains a placeholder.
 
-The key screen provides **GET KEY**, **VERIFY ACCESS**, a saved language selector, and 24-hour status. The selected language is persisted locally.
+## API routes
 
-## 4. Important notes
+- `GET /health` — Worker and D1 status.
+- `POST /api/key/start` — creates a LootLabs Content Locker link and session.
+- `GET /api/key/status?userId=...` — checks the 24-hour entitlement.
+- `GET /api/lootlabs/postback?click_id=...&ip=...&unique_id=...` — validates a completed task and grants access.
+- `GET /complete` — completion instructions page.
 
-- The backend stores data in a JSON database under `DATA_DIR`; use a persistent Railway Volume mounted at `/data`.
-- IP matching is enabled. A VPN or network change between opening the key link and completing the task can cause an IP mismatch.
-- This is a client-executor key gate, not server-side Roblox game security. A determined client can modify local scripts; keep sensitive game authority on your own Roblox server.
-- The current repository did not contain the actual TEFECI HUB main payload URL. Configure it in the loader before distributing the script.
-- The Cloudflare landing page is live, but the Railway key API still requires your LootLabs API token and public Railway domain before real key generation can work.
-- Key creation is throttled to 8 attempts per IP per minute; LootLabs requests have a 12-second timeout.
+## Security notes
 
-## API
+- LootLabs API token stays in Cloudflare Worker Secrets, never in the Lua client.
+- D1 stores SHA-256 hashes of session and device tokens.
+- One Roblox user ID is paired with one locally stored device ID.
+- Key-link creation is limited to 8 attempts per IP per minute.
+- Pending links expire after 2 hours; processed postback IDs are retained for 7 days.
+- A VPN/IP change between link creation and task completion can cause IP validation to fail.
+- Executor-side device files can be deleted or spoofed; this is a deterrent, not unbreakable client security.
+- `SecretCode.lua` is client-side only. Do not treat it as a substitute for server-side game authorization.
 
-- `GET /health` — backend health check.
-- `POST /api/key/start` — creates a LootLabs link and session.
-- `GET /api/key/status?userId=ROBLOX_USER_ID` — checks 24-hour entitlement (requires `x-session-token`).
-- `GET /api/lootlabs/postback?click_id=...&ip=...&unique_id=...` — LootLabs callback.
+## Deployment source
+
+The GitHub branch `feature/lootlabs-windui-key-system` is the source branch for this Cloudflare Worker. The PR remains a draft and has not been merged into `main`.
