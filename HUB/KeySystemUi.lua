@@ -189,12 +189,10 @@ for _, lang in ipairs(Languages) do
 end
 
 local function detectLanguage()
+    -- English is the default language for every new user.
+    -- A language explicitly selected in the key UI is remembered.
     local saved = loadSavedLanguage()
     if saved and Texts[saved] then return saved end
-
-    local locale = string.lower(tostring(LocalPlayer.LocaleId or LocalizationService.RobloxLocaleId or "en"))
-    local short = string.sub(locale, 1, 2)
-    if Texts[short] then return short end
     return "en"
 end
 
