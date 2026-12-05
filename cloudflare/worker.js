@@ -68,6 +68,11 @@ export default {
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const now = Date.now();
   const accessMs = 24*60*60*1000;
+  // Optional ASN deny-list. Configure comma-separated ASN numbers in Worker vars.
+  // Avoid blanket VPN blocking by default because ASN ownership can change.
+  const clientAsn = String((request.cf && request.cf.asn) || "");
+  const blockedAsns = String(env.BLOCKED_ASNS || "").split(",").map(v => v.trim()).filter(Boolean);
+  const isBlockedAsn = clientAsn !== "" && blockedAsns.includes(clientAsn);
   const pendingMs = 2*60*60*1000;
   const validUser = value => /^\d{1,20}$/.test(String(value||""));
   const randomHex = (length=48) => {
@@ -95,14 +100,19 @@ export default {
   }
   if (url.pathname === "/api/key/start" && request.method === "POST") {
    try {
+    if (isBlockedAsn) return json({ok:false,error:"This network is not allowed. Disable VPN/proxy or use a regular connection."},403);
     if (!env.LOOTLABS_API_TOKEN || env.LOOTLABS_API_TOKEN==="REPLACE_WITH_YOUR_LOOTLABS_API_TOKEN") return json({ok:false,error:"LootLabs API token is not configured in Cloudflare Worker Secrets."},503);
     const body = await request.json().catch(()=>({}));
     const userId = String(body.userId||"");
     const deviceId = String(body.deviceId||"");
     if (!validUser(userId) || !/^[a-zA-Z0-9_-]{12,100}$/.test(deviceId)) return json({ok:false,error:"Invalid user or device ID."},400);
     if (!ip) return json({ok:false,error:"Could not identify client IP."},400);
-    const rate = await env.DB.prepare("INSERT INTO rate_limits(ip,window_start,count) VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET count=CASE WHEN rate_limits.window_start <= ? THEN 1 ELSE rate_limits.count+1 END, window_start=CASE WHEN rate_limits.window_start <= ? THEN excluded.window_start ELSE rate_limits.window_start END RETURNING count").bind(ip,now,now-60000,now-60000).first();
+    const rateSql = "INSERT INTO rate_limits(ip,window_start,count) VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET count=CASE WHEN rate_limits.window_start <= ? THEN 1 ELSE rate_limits.count+1 END, window_start=CASE WHEN rate_limits.window_start <= ? THEN excluded.window_start ELSE rate_limits.window_start END RETURNING count";
+    const rate = await env.DB.prepare(rateSql).bind(ip,now,now-60000,now-60000).first();
     if (!rate || rate.count>8) return json({ok:false,error:"Too many key requests. Please wait one minute."},429);
+    // Per-account limit prevents simple IP rotation from bypassing the request throttle.
+    const userRate = await env.DB.prepare(rateSql).bind("user:"+userId,now,now-60000,now-60000).first();
+    if (!userRate || userRate.count>8) return json({ok:false,error:"Too many requests for this account. Please wait one minute."},429);
     await cleanExpired();
     const deviceHash = await sha256(deviceId);
     const suppliedToken = request.headers.get("x-session-token")||"";
