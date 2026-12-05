@@ -213,13 +213,18 @@ local function createLootLink()
         deviceId = deviceId
     }, sessionToken)
 
-    if not response then return false, err end
+    if not response then return false, err or T("LINK_ERROR") end
     if response.sessionToken then
         sessionToken = response.sessionToken
         saveSession(sessionToken)
     end
     if response.active then return true, T("ACTIVE") end
-    if type(response.lootUrl) ~= "string" then return false, T("LINK_ERROR") end
+    if response.ok == false and response.error then
+        return false, tostring(response.error)
+    end
+    if type(response.lootUrl) ~= "string" or not response.lootUrl:match("^https://") then
+        return false, T("LINK_ERROR") .. " (invalid server response)"
+    end
 
     local clipboard = setclipboard or toclipboard
     if clipboard then
@@ -339,12 +344,9 @@ local languageDropdown = KeyTab:Dropdown({
                         break
                     end
                 end
-                if selectedFlag then
-                    Window.Icon = selectedFlag
-                    if Window.OpenButtonMain and Window.OpenButtonMain.SetIcon then
-                        pcall(function() Window.OpenButtonMain:SetIcon(selectedFlag) end)
-                    end
-                end
+                -- Keep the launcher icon stable. Passing a remote image URL into
+                -- WindUI's icon setter can trigger an ImageLabel/Frame mismatch
+                -- in some WindUI builds; language flags remain visible in the menu.
                 statusParagraph:SetDesc(T("LANGUAGE_SET"))
                 if WindUI.Notify then
                     WindUI:Notify({ Title = Config.HubName, Content = T("LANGUAGE_SET"), Duration = 3 })
