@@ -91,3 +91,16 @@ Replace only `MainScriptURL` with the raw URL of the actual TEFECI HUB main payl
 ## Deployment source
 
 The GitHub branch `feature/lootlabs-windui-key-system` is the source branch for this Cloudflare Worker. The PR remains a draft and has not been merged into `main`.
+
+
+## Game script modules
+
+The game-script folder is organized by game name. Add each supported game's entry script at `HUB/GAMES/<GameName>/main.lua`. The Adopt Me placeholder is already created at `HUB/GAMES/AdoptMe/main.lua`.
+
+Current branch raw loader (the file is intentionally empty until the Adopt Me script is added):
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ohenyaoficial-boop/Tefeci-Hub/feature/lootlabs-windui-key-system/HUB/GAMES/AdoptMe/main.lua"))()
+```
+
+When the development branch is merged into `main`, change the raw URL branch segment from `feature/lootlabs-windui-key-system` to `main`.
