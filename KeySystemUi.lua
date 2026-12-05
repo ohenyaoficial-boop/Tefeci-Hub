@@ -158,7 +158,8 @@ local function fetchFlags()
         return requestFunction({ Url = url, Method = "GET" })
     end)
 
-    if ok and type(response) == "table" and (response.StatusCode or 0) >= 200 and (response.StatusCode or 0) < 300 then
+    local flagStatus = type(response) == "table" and (response.StatusCode or response.Status or 0) or 0
+    if ok and type(response) == "table" and flagStatus >= 200 and flagStatus < 300 then
         local parsedOk, countries = pcall(function()
             return HttpService:JSONDecode(response.Body or "[]")
         end)
