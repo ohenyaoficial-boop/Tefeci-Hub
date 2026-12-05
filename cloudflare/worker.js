@@ -60,10 +60,131 @@ select.addEventListener("change",function(){apply(this.value)});apply(initial);d
 })();
 </script></body></html>`;
 export default {
- async fetch(request) {
+ async fetch(request, env) {
   const url = new URL(request.url);
-  if (url.pathname === "/health") return Response.json({ok:true,site:"tefeci-hub",status:"online"});
-  if (url.pathname !== "/" && url.pathname !== "/index.html") return new Response("Not found",{status:404});
-  return new Response(SITE,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=300","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","content-security-policy":"default-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https:"}});
+  const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
+  const json = (data,status=200) => new Response(JSON.stringify(data),{status,headers});
+  const text = (body,status=200) => new Response(body,{status,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const now = Date.now();
+  const accessMs = 24*60*60*1000;
+  const pendingMs = 2*60*60*1000;
+  const validUser = value => /^\\d{1,20}$/.test(String(value||""));
+  const randomHex = (length=48) => {
+   const bytes = new Uint8Array(length/2); crypto.getRandomValues(bytes);
+   return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  };
+  const sha256 = async value => {
+   const bytes = new TextEncoder().encode(String(value));
+   const digest = await crypto.subtle.digest("SHA-256",bytes);
+   return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  };
+  const cleanExpired = async () => {
+   await env.DB.batch([
+    env.DB.prepare("DELETE FROM pending WHERE created_at < ?").bind(now-pendingMs),
+    env.DB.prepare("DELETE FROM entitlements WHERE expires_at <= ?").bind(now),
+    env.DB.prepare("DELETE FROM used_postbacks WHERE used_at < ?").bind(now-7*24*60*60*1000),
+    env.DB.prepare("DELETE FROM rate_limits WHERE window_start < ?").bind(now-24*60*60*1000)
+   ]);
+  };
+  if (url.pathname === "/health") {
+   try {
+    await env.DB.prepare("SELECT 1 AS ok").first();
+    return json({ok:true,service:"tefeci-hub-cloudflare",database:"connected",lootLabsConfigured:!!env.LOOTLABS_API_TOKEN,time:now});
+   } catch(e) { return json({ok:false,service:"tefeci-hub-cloudflare",database:"error"},503); }
+  }
+  if (url.pathname === "/api/key/start" && request.method === "POST") {
+   try {
+    if (!env.LOOTLABS_API_TOKEN) return json({ok:false,error:"LootLabs API token is not configured in Cloudflare Worker Secrets."},503);
+    const body = await request.json().catch(()=>({}));
+    const userId = String(body.userId||"");
+    const deviceId = String(body.deviceId||"");
+    if (!validUser(userId) || !/^[a-zA-Z0-9_-]{12,100}$/.test(deviceId)) return json({ok:false,error:"Invalid user or device ID."},400);
+    if (!ip) return json({ok:false,error:"Could not identify client IP."},400);
+    const rate = await env.DB.prepare("INSERT INTO rate_limits(ip,window_start,count) VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET count=CASE WHEN rate_limits.window_start <= ? THEN 1 ELSE rate_limits.count+1 END, window_start=CASE WHEN rate_limits.window_start <= ? THEN excluded.window_start ELSE rate_limits.window_start END RETURNING count").bind(ip,now,now-60000,now-60000).first();
+    if (!rate || rate.count>8) return json({ok:false,error:"Too many key requests. Please wait one minute."},429);
+    await cleanExpired();
+    const deviceHash = await sha256(deviceId);
+    const suppliedToken = request.headers.get("x-session-token")||"";
+    let session = await env.DB.prepare("SELECT token_hash,device_hash FROM sessions WHERE user_id=?").bind(userId).first();
+    if (session && session.device_hash !== deviceHash) return json({ok:false,error:"This Roblox account is already paired with another local device."},403);
+    let sessionToken = suppliedToken;
+    if (!session || !suppliedToken || await sha256(suppliedToken)!==session.token_hash) {
+     sessionToken = randomHex(64);
+     const tokenHash = await sha256(sessionToken);
+     await env.DB.prepare("INSERT INTO sessions(user_id,token_hash,device_hash,created_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,device_hash=excluded.device_hash,created_at=excluded.created_at").bind(userId,tokenHash,deviceHash,now).run();
+     session = {token_hash:tokenHash,device_hash:deviceHash};
+    }
+    const active = await env.DB.prepare("SELECT expires_at FROM entitlements WHERE user_id=?").bind(userId).first();
+    if (active && active.expires_at>now) return json({ok:true,active:true,expiresAt:active.expires_at,sessionToken});
+    const clickId = randomHex(48);
+    const destination = url.origin+"/complete";
+    const tierId = Number(env.LOOTLABS_TIER_ID||1);
+    const taskCount = Number(env.LOOTLABS_TASK_COUNT||1);
+    const theme = Number(env.LOOTLABS_THEME||1);
+    const apiResponse = await fetch("https://creators.lootlabs.gg/api/public/content_locker",{
+     method:"POST",
+     headers:{"Authorization":"Bearer "+env.LOOTLABS_API_TOKEN,"Content-Type":"application/json"},
+     body:JSON.stringify({title:"TEFECI HUB 24H",url:destination,tier_id:tierId,number_of_tasks:taskCount,theme}),
+     signal:AbortSignal.timeout(12000)
+    });
+    const data = await apiResponse.json().catch(()=>({}));
+    const lootUrl = data && data.message && data.message.loot_url;
+    if (!apiResponse.ok || data.type==="error" || typeof lootUrl!=="string") return json({ok:false,error:"LootLabs link could not be created."},502);
+    let parsedLoot;
+    try { parsedLoot=new URL(lootUrl); } catch(e) { return json({ok:false,error:"LootLabs returned an invalid URL."},502); }
+    if (parsedLoot.protocol!=="https:") return json({ok:false,error:"LootLabs returned an insecure URL."},502);
+    await env.DB.prepare("INSERT INTO pending(click_id,user_id,session_hash,expected_ip,created_at) VALUES(?,?,?,?,?)").bind(clickId,userId,session.token_hash,ip,now).run();
+    parsedLoot.searchParams.set("puid",clickId);
+    return json({ok:true,active:false,lootUrl:parsedLoot.toString(),sessionToken,expiresIn:pendingMs});
+   } catch(e) {
+    console.error("key start error",e);
+    return json({ok:false,error:"Cloudflare key service error."},500);
+   }
+  }
+  if (url.pathname === "/api/key/status" && request.method === "GET") {
+   try {
+    await cleanExpired();
+    const userId = String(url.searchParams.get("userId")||"");
+    if (!validUser(userId)) return json({ok:false,error:"Invalid user ID."},400);
+    const token = request.headers.get("x-session-token")||"";
+    const session = await env.DB.prepare("SELECT token_hash FROM sessions WHERE user_id=?").bind(userId).first();
+    if (!session || !token || await sha256(token)!==session.token_hash) return json({ok:false,error:"Session is not valid. Press Get Key again."},401);
+    const entitlement = await env.DB.prepare("SELECT expires_at FROM entitlements WHERE user_id=?").bind(userId).first();
+    const expiresAt = entitlement && entitlement.expires_at>now ? entitlement.expires_at : 0;
+    return json({ok:true,active:expiresAt>0,expiresAt,remainingMs:Math.max(0,expiresAt-now)});
+   } catch(e) { console.error("key status error",e); return json({ok:false,error:"Cloudflare key service error."},500); }
+  }
+  if (url.pathname === "/api/lootlabs/postback" && request.method === "GET") {
+   try {
+    await cleanExpired();
+    const clickId = String(url.searchParams.get("click_id")||"");
+    const reportedIp = String(url.searchParams.get("ip")||"").replace(/^::ffff:/,"");
+    const uniqueId = String(url.searchParams.get("unique_id")||"");
+    if (!/^[a-f0-9]{48}$/i.test(clickId) || !reportedIp || uniqueId.length<1 || uniqueId.length>255) return text("invalid parameters",400);
+    const duplicate = await env.DB.prepare("SELECT unique_id FROM used_postbacks WHERE unique_id=?").bind(uniqueId).first();
+    if (duplicate) return text("already processed");
+    const pending = await env.DB.prepare("SELECT user_id,expected_ip,created_at FROM pending WHERE click_id=?").bind(clickId).first();
+    if (!pending || pending.created_at+pendingMs<now) return text("unknown or expired click",404);
+    if (pending.expected_ip && pending.expected_ip!==reportedIp) return text("IP mismatch",403);
+    try {
+     await env.DB.batch([
+      env.DB.prepare("INSERT INTO used_postbacks(unique_id,user_id,used_at) VALUES(?,?,?)").bind(uniqueId,pending.user_id,now),
+      env.DB.prepare("INSERT INTO entitlements(user_id,expires_at) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET expires_at=excluded.expires_at").bind(pending.user_id,now+accessMs),
+      env.DB.prepare("DELETE FROM pending WHERE click_id=?").bind(clickId)
+     ]);
+    } catch(e) {
+     const seen = await env.DB.prepare("SELECT unique_id FROM used_postbacks WHERE unique_id=?").bind(uniqueId).first();
+     if (seen) return text("already processed");
+     throw e;
+    }
+    return text("ok");
+   } catch(e) { console.error("LootLabs postback error",e); return text("postback processing error",500); }
+  }
+  if (url.pathname === "/complete") {
+   return new Response("<!doctype html><html lang='tr'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>TEFECI HUB</title><style>body{margin:0;background:#090b12;color:#f5f7ff;font:16px Arial;display:grid;min-height:100vh;place-items:center}.card{max-width:440px;margin:20px;padding:28px;border:1px solid #252b3a;border-radius:18px;background:#111522;text-align:center}h2{color:#65a8ff}p{line-height:1.6;color:#b8c0d4}</style><main class='card'><h2>TEFECI HUB</h2><p>LootLabs görevlerini tamamladıysan Roblox'a dön ve WindUI ekranında Verify Access düğmesine bas.</p><p>24 saatlik erişim sunucu tarafından kontrol edilir.</p></main></html>",{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  }
+  if (url.pathname === "/" || url.pathname === "/index.html") return new Response(SITE,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=300","x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","content-security-policy":"default-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https:"}});
+  return json({ok:false,error:"Not found"},404);
  }
 };
