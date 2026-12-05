@@ -301,7 +301,7 @@ export default {
      return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
     };
     const tierId = setting("LOOTLABS_TIER_ID",1,1,4);
-    const taskCount = setting("LOOTLABS_TASK_COUNT",1,1,5);
+    const taskCount = setting("LOOTLABS_TASK_COUNT",3,1,5);
     const theme = setting("LOOTLABS_THEME",1,1,5);
     const apiResponse = await fetch("https://creators.lootlabs.gg/api/public/content_locker",{
      method:"POST",
