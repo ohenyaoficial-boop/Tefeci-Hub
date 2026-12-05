@@ -100,11 +100,6 @@ app.post("/api/key/start", async (req, res) => {
       return res.status(400).json({ ok: false, error: "Invalid user or device ID." });
     }
 
-    const activeUntil = db.entitlements[userId] || 0;
-    if (activeUntil > Date.now()) {
-      return res.json({ ok: true, active: true, expiresAt: activeUntil });
-    }
-
     const suppliedToken = req.get("x-session-token") || "";
     let session = db.sessions[userId];
     let sessionToken = suppliedToken;
@@ -123,6 +118,17 @@ app.post("/api/key/start", async (req, res) => {
         createdAt: Date.now()
       };
       db.sessions[userId] = session;
+    }
+
+    const activeUntil = db.entitlements[userId] || 0;
+    if (activeUntil > Date.now()) {
+      saveDb();
+      return res.json({
+        ok: true,
+        active: true,
+        expiresAt: activeUntil,
+        sessionToken
+      });
     }
 
     const clickId = randomToken(24);
