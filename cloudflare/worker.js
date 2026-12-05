@@ -200,18 +200,44 @@ export default {
     if (active && active.expires_at>now) return json({ok:true,active:true,expiresAt:active.expires_at,sessionToken});
     const clickId = randomHex(48);
     const destination = url.origin+"/complete";
-    const tierId = Number(env.LOOTLABS_TIER_ID||1);
-    const taskCount = Number(env.LOOTLABS_TASK_COUNT||1);
-    const theme = Number(env.LOOTLABS_THEME||1);
+    // Validate optional Worker settings before sending the request. LootLabs accepts
+    // tiers 1-4, 1-5 tasks and themes 1-5.
+    const setting = (name, fallback, min, max) => {
+     const value = Number(env[name] || fallback);
+     return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+    };
+    const tierId = setting("LOOTLABS_TIER_ID",1,1,4);
+    const taskCount = setting("LOOTLABS_TASK_COUNT",1,1,5);
+    const theme = setting("LOOTLABS_THEME",1,1,5);
     const apiResponse = await fetch("https://creators.lootlabs.gg/api/public/content_locker",{
      method:"POST",
-     headers:{"Authorization":"Bearer "+env.LOOTLABS_API_TOKEN,"Content-Type":"application/json"},
+     headers:{
+      "Authorization":"Bearer "+String(env.LOOTLABS_API_TOKEN).trim(),
+      "Content-Type":"application/json",
+      "Accept":"application/json"
+     },
      body:JSON.stringify({title:"TEFECI HUB 24H",url:destination,tier_id:tierId,number_of_tasks:taskCount,theme}),
-     signal:AbortSignal.timeout(12000)
+     signal:AbortSignal.timeout(20000)
     });
-    const data = await apiResponse.json().catch(()=>({}));
-    const lootUrl = data && data.message && data.message.loot_url;
-    if (!apiResponse.ok || data.type==="error" || typeof lootUrl!=="string") return json({ok:false,error:"LootLabs link could not be created."},502);
+    const rawBody = await apiResponse.text();
+    let data = {};
+    try { data = JSON.parse(rawBody); } catch (_) {}
+    const lootUrl = data && data.message && typeof data.message === "object" ? data.message.loot_url : null;
+    if (!apiResponse.ok || data.type==="error" || typeof lootUrl!=="string" || !lootUrl.trim()) {
+     const providerMessage = typeof data.message === "string" ? data.message :
+      (typeof data.error === "string" ? data.error : "");
+     console.error("LootLabs create-link rejected",{
+      status:apiResponse.status,type:data.type||"unknown",
+      message:providerMessage.slice(0,300),
+      settings:{tierId,taskCount,theme}
+     });
+     const safeMessage = providerMessage && providerMessage.length < 220
+      ? "LootLabs: "+providerMessage
+      : (apiResponse.status===401 || apiResponse.status===403
+       ? "LootLabs API token rejected. Check the API key in Cloudflare Secrets."
+       : "LootLabs API rejected the request (HTTP "+apiResponse.status+"). Check creator profile details and API settings.");
+     return json({ok:false,error:safeMessage},502);
+    }
     let parsedLoot;
     try { parsedLoot=new URL(lootUrl); } catch(e) { return json({ok:false,error:"LootLabs returned an invalid URL."},502); }
     if (parsedLoot.protocol!=="https:") return json({ok:false,error:"LootLabs returned an insecure URL."},502);
