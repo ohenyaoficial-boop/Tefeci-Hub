@@ -1,0 +1,1 @@
+-- Adopt Me module placeholder. Add the game-specific script here.
