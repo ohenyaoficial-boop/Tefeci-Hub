@@ -109,9 +109,13 @@ app.post("/api/key/start", async (req, res) => {
     let session = db.sessions[userId];
     let sessionToken = suppliedToken;
 
+    if (session && hash(deviceId) !== session.deviceHash) {
+      return res.status(403).json({ ok: false, error: "This Roblox account is already paired with another local device." });
+    }
     if (session && suppliedToken && hash(suppliedToken) === session.tokenHash) {
       // Keep the existing authenticated session.
     } else {
+      // Re-issue a lost session token only to the same stored device ID.
       sessionToken = randomToken(32);
       session = {
         tokenHash: hash(sessionToken),
