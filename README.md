@@ -53,7 +53,7 @@ A placeholder secret binding currently exists so the Worker can be deployed. **I
 Optional Worker variables:
 - `LOOTLABS_TIER_ID` — default `1`
 - `LOOTLABS_TASK_COUNT` — default `1`
-- `LOOTLABS_THEME` — default `1`
+- `LOOTLABS_THEME` — default `1`\n- `BLOCKED_ASNS` — optional comma-separated ASN deny-list for verified abusive hosting/VPN networks; empty by default.
 
 ### 3. Configure LootLabs postback
 
@@ -88,7 +88,7 @@ Replace only `MainScriptURL` with the raw URL of the actual TEFECI HUB main payl
 - Pending links expire after 2 hours; processed postback IDs are retained for 7 days.
 - A VPN/IP change between link creation and task completion can cause IP validation to fail.
 - Executor-side device files can be deleted or spoofed; this is a deterrent, not unbreakable client security.
-- `SecretCode.lua` is client-side only. Do not treat it as a substitute for server-side game authorization.
+- `HUB/SecretCode.lua` is client-side only. Do not treat it as a substitute for server-side game authorization.
 
 ## Deployment source
 
@@ -106,3 +106,10 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/ohenyaoficial-boop/Te
 ```
 
 When the development branch is merged into `main`, change the raw URL branch segment from `feature/lootlabs-windui-key-system` to `main`.
+
+
+Adopt Me game module loader:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ohenyaoficial-boop/Tefeci-Hub/feature/lootlabs-windui-key-system/GAMES/AdoptMe/main.lua"))()
+```
