@@ -237,6 +237,9 @@ local function createLootLink()
 end
 
 local renewalDialogShown = false
+local Window
+local statusParagraph
+
 local function askForRenewal()
     if renewalDialogShown then return end
     renewalDialogShown = true
@@ -334,7 +337,7 @@ WindUI:Localization({
 })
 WindUI:SetLanguage(currentLanguage)
 
-local Window = WindUI:CreateWindow({
+Window = WindUI:CreateWindow({
     Title = "loc:TITLE",
     Author = "loc:AUTHOR",
     -- Built-in icon avoids WindUI Frame/ImageLabel mismatch on mobile.
@@ -349,7 +352,7 @@ local KeyTab = Window:Tab({
     Icon = "key-round"
 })
 
-local statusParagraph = KeyTab:Paragraph({
+statusParagraph = KeyTab:Paragraph({
     Title = "loc:STATUS",
     Desc = "loc:READY"
 })
