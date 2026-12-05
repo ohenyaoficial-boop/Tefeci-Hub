@@ -390,3 +390,23 @@ KeyTab:Button({
 })
 
 WindUI:SetNotificationLower(true)
+
+-- Startup gate:
+-- The key window is always shown first. A previously saved session is checked
+-- against the server before the protected Hub payload can be loaded.
+-- Without a valid server-side entitlement, the user remains on this key screen.
+task.spawn(function()
+    if not sessionToken then
+        _G.TEFECI_ACCESS = nil
+        statusParagraph:SetDesc(T("READY"))
+        return
+    end
+
+    statusParagraph:SetDesc(T("VERIFYING"))
+    local ok, message = verifyAccess()
+    statusParagraph:SetDesc(message or T("NOT_DONE"))
+
+    if not ok then
+        _G.TEFECI_ACCESS = nil
+    end
+end)
