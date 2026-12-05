@@ -185,7 +185,6 @@ fetchFlags()
 
 for _, lang in ipairs(Languages) do
     local flagUrl = flagByLanguage[lang.country]
-    translations[lang.code].LOGO = flagUrl
     table.insert(languageCodes, lang.flag .. " " .. lang.name)
 end
 
@@ -292,7 +291,14 @@ WindUI:SetLanguage(currentLanguage)
 local Window = WindUI:CreateWindow({
     Title = "loc:TITLE",
     Author = "loc:AUTHOR",
-    Icon = "loc:LOGO",
+    Icon = (function()
+        for _, lang in ipairs(Languages) do
+            if lang.code == currentLanguage then
+                return flagByLanguage[lang.country] or lang.flag
+            end
+        end
+        return "shield-check"
+    end)(),
     Theme = "Dark",
     Folder = "TEFECI-HUB",
     NewElements = true
@@ -327,6 +333,20 @@ local languageDropdown = KeyTab:Dropdown({
                 currentLanguage = lang.code
                 saveLanguage(currentLanguage)
                 WindUI:SetLanguage(currentLanguage)
+                -- Update the WindUI launcher icon with the API-fetched country flag.
+                local selectedFlag
+                for _, selectedLang in ipairs(Languages) do
+                    if selectedLang.code == currentLanguage then
+                        selectedFlag = flagByLanguage[selectedLang.country] or selectedLang.flag
+                        break
+                    end
+                end
+                if selectedFlag then
+                    Window.Icon = selectedFlag
+                    if Window.OpenButtonMain and Window.OpenButtonMain.SetIcon then
+                        pcall(function() Window.OpenButtonMain:SetIcon(selectedFlag) end)
+                    end
+                end
                 statusParagraph:SetDesc(T("LANGUAGE_SET"))
                 if WindUI.Notify then
                     WindUI:Notify({ Title = Config.HubName, Content = T("LANGUAGE_SET"), Duration = 3 })
