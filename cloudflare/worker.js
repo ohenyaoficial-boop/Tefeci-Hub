@@ -92,6 +92,50 @@ export default {
     env.DB.prepare("DELETE FROM rate_limits WHERE window_start < ?").bind(now-24*60*60*1000)
    ]);
   };
+  // Private GitHub source proxy. Only explicitly allowed repository paths are exposed.
+  if (url.pathname.startsWith("/repo/") && request.method === "GET") {
+   try {
+    if (!env.GITHUB_TOKEN) return text("GitHub read token is not configured in Cloudflare Worker Secrets.",503);
+    const requestedPath = decodeURIComponent(url.pathname.slice("/repo/".length));
+    const allowedFiles = new Set([
+     "HUB/main.lua",
+     "HUB/KeySystemUi.lua",
+     "HUB/SecretCode.lua",
+     "Games/AdoptMe/main.lua"
+    ]);
+    if (!allowedFiles.has(requestedPath)) return text("File not allowed.",404);
+    const ref = "feature/lootlabs-windui-key-system";
+    const apiUrl = "https://api.github.com/repos/ohenyaoficial-boop/Tefeci-Hub/contents/" +
+     requestedPath.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(ref);
+    const gh = await fetch(apiUrl,{
+     headers:{
+      "Authorization":"Bearer "+env.GITHUB_TOKEN,
+      "Accept":"application/vnd.github+json",
+      "X-GitHub-Api-Version":"2022-11-28",
+      "User-Agent":"TEFECI-HUB-Cloudflare-Proxy"
+     },
+     signal:AbortSignal.timeout(10000)
+    });
+    const file = await gh.json().catch(()=>({}));
+    if (!gh.ok || typeof file.content !== "string" || file.encoding !== "base64") {
+     console.error("GitHub source fetch failed",gh.status,file.message||"");
+     return text(gh.status===404?"Private source file not found or token lacks access.":"GitHub source fetch failed.",gh.status===404?404:502);
+    }
+    const binary = atob(file.content.replace(/\\s/g,""));
+    const bytes = Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+    return new Response(new TextDecoder().decode(bytes),{
+     headers:{
+      "content-type":"text/plain; charset=utf-8",
+      "cache-control":"no-store",
+      "x-content-type-options":"nosniff",
+      "access-control-allow-origin":"*"
+     }
+    });
+   } catch(e) {
+    console.error("private GitHub proxy error",e);
+    return text("Private source proxy error.",502);
+   }
+  }
   if (url.pathname === "/health") {
    try {
     await env.DB.prepare("SELECT 1 AS ok").first();
