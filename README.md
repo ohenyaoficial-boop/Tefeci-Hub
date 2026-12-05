@@ -15,7 +15,7 @@ The Worker uses the Cloudflare D1 database `tefeci-hub-db` (EU jurisdiction, pri
 - `HUB/main.lua` — public HUB bootstrap loader.
 - `HUB/KeySystemUi.lua` — 18-language WindUI key interface.
 - `HUB/SecretCode.lua` — optional client-side guard for the protected main payload.
-- `GAMES/<GameName>/main.lua` — independent game-specific scripts; this folder is a sibling of `HUB`, never nested inside it.
+- `Games/<GameName>/main.lua` — independent game-specific scripts; this folder is a sibling of `HUB`, never nested inside it.
 - `cloudflare/worker.js` — complete Cloudflare website + key API + LootLabs postback handler.
 - `cloudflare/migrations/0001_key_system.sql` — D1 schema.
 - `README.md` — deployment and configuration guide.
@@ -99,7 +99,7 @@ The GitHub branch `feature/lootlabs-windui-key-system` is the source branch for 
 
 ## Game script modules
 
-The repository keeps the HUB and game scripts in separate top-level folders. Add each game's entry script at `GAMES/<GameName>/main.lua`. The Adopt Me placeholder is `GAMES/AdoptMe/main.lua`.
+The repository keeps the HUB and game scripts in separate top-level folders. Add each game's entry script at `Games/<GameName>/main.lua`. The Adopt Me placeholder is `Games/AdoptMe/main.lua`.
 
 Current branch HUB bootstrap loader:
 
@@ -113,5 +113,5 @@ When the development branch is merged into `main`, change the raw URL branch seg
 Adopt Me game module loader:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/ohenyaoficial-boop/Tefeci-Hub/feature/lootlabs-windui-key-system/GAMES/AdoptMe/main.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ohenyaoficial-boop/Tefeci-Hub/feature/lootlabs-windui-key-system/Games/AdoptMe/main.lua"))()
 ```
