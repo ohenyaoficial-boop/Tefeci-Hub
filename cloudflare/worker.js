@@ -129,7 +129,7 @@ dict.th={features:"คุณสมบัติ",how:"วิธีใช้งา
 
 var select=document.getElementById("lang");
 langs.forEach(function(l){var o=document.createElement("option");o.value=l[0];o.textContent=l[1];select.appendChild(o)});
-var saved=localStorage.getItem("tefeci-lang");var browser=(navigator.language||"en").slice(0,2).toLowerCase();var initial=langs.some(function(l){return l[0]===saved})?saved:(langs.some(function(l){return l[0]===browser})?browser:"en");
+var saved=localStorage.getItem("tefeci-lang");var browser=(navigator.language||"en").slice(0,2).toLowerCase();var initial=langs.some(function(l){return l[0]===saved})?saved:"en";
 function apply(code){var data=dict[code]||dict.en;document.documentElement.lang=code;document.documentElement.dir=code==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i]").forEach(function(el){var k=el.getAttribute("data-i");if(data[k])el.textContent=data[k]});select.value=code;var langInfo=langs.find(function(x){return x[0]===code})||langs[1];var flag=document.getElementById("countryFlag");flag.src=flagMap[langInfo[2]]||("https://flagcdn.com/w80/"+langInfo[2]+".png");flag.alt=langInfo[1];localStorage.setItem("tefeci-lang",code)}
 select.addEventListener("change",function(){apply(this.value)});apply(initial);document.getElementById("year").textContent=new Date().getFullYear();
 // Script library: copy loader strings only; never fetch or display source code here.
