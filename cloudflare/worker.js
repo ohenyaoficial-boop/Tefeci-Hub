@@ -90,12 +90,12 @@ export default {
   if (url.pathname === "/health") {
    try {
     await env.DB.prepare("SELECT 1 AS ok").first();
-    return json({ok:true,service:"tefeci-hub-cloudflare",database:"connected",lootLabsConfigured:!!env.LOOTLABS_API_TOKEN,time:now});
+    return json({ok:true,service:"tefeci-hub-cloudflare",database:"connected",lootLabsConfigured:!!env.LOOTLABS_API_TOKEN && env.LOOTLABS_API_TOKEN!=="REPLACE_WITH_YOUR_LOOTLABS_API_TOKEN",time:now});
    } catch(e) { return json({ok:false,service:"tefeci-hub-cloudflare",database:"error"},503); }
   }
   if (url.pathname === "/api/key/start" && request.method === "POST") {
    try {
-    if (!env.LOOTLABS_API_TOKEN) return json({ok:false,error:"LootLabs API token is not configured in Cloudflare Worker Secrets."},503);
+    if (!env.LOOTLABS_API_TOKEN || env.LOOTLABS_API_TOKEN==="REPLACE_WITH_YOUR_LOOTLABS_API_TOKEN") return json({ok:false,error:"LootLabs API token is not configured in Cloudflare Worker Secrets."},503);
     const body = await request.json().catch(()=>({}));
     const userId = String(body.userId||"");
     const deviceId = String(body.deviceId||"");
