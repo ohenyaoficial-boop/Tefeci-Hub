@@ -317,7 +317,33 @@ export default {
     let data = {};
     try { data = JSON.parse(rawBody); } catch (_) {}
     const lootMessage = data && data.message;
-    const lootUrl = lootMessage && typeof lootMessage === "object" ? lootMessage.loot_url : null;
+    // LootLabs documents message.loot_url, but some successful responses expose
+    // the short code or URL at a different nesting level. Treat type=created
+    // as success only after resolving a usable HTTPS destination.
+    const readLootResult = (root) => {
+     const queue=[root], seen=new Set();
+     while(queue.length){
+      const value=queue.shift();
+      if(!value || typeof value!=="object" || seen.has(value)) continue;
+      seen.add(value);
+      for(const key of ["loot_url","lootUrl","short_url","shortUrl","url"]){
+       const candidate=value[key];
+       if(typeof candidate==="string" && candidate.trim()){
+        const raw=candidate.trim();
+        if(/^https:\/\//i.test(raw)) return raw;
+        if(key==="short_url" || key==="shortUrl") return "https://loot-link.com/s?"+raw.replace(/^\?/,"");
+       }
+      }
+      if(typeof value.short==="string" && value.short.trim()){
+       const short=value.short.trim();
+       if(/^https:\/\//i.test(short)) return short;
+       return "https://loot-link.com/s?"+short.replace(/^\?/,"");
+      }
+      for(const child of Object.values(value)) if(child && typeof child==="object") queue.push(child);
+     }
+     return null;
+    };
+    let lootUrl=readLootResult(lootMessage) || readLootResult(data);
     if (!apiResponse.ok || data.type==="error" || typeof lootUrl!=="string" || !lootUrl.trim()) {
      let providerMessage = "";
      if (typeof lootMessage === "string") providerMessage = lootMessage;
@@ -334,6 +360,8 @@ export default {
       httpStatus:apiResponse.status,type:data.type||"unknown",
       message:providerMessage.slice(0,500),
       responseKeys:Object.keys(data||{}),
+      messageKeys:lootMessage && typeof lootMessage==="object" ? Object.keys(lootMessage) : [],
+      hasResolvedLootUrl:!!lootUrl,
       settings:{tierId,taskCount,theme}
      });
      let safeMessage;
