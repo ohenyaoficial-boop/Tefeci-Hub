@@ -1,34 +1,93 @@
-# 🔑 OYB Key System (PlatoBoost & LootLabs)
+# TEFECI HUB — Cloudflare + LootLabs + WindUI
 
-Secure and reliable client-side key verification system for Roblox executors, featuring anti-bypass protection, PlatoBoost API verification, and built-in monetization support.
+TEFECI HUB uses **Cloudflare Workers + D1** for the public website, key API, persistent sessions, 24-hour entitlements, rate limiting, and LootLabs postbacks. There is no Railway or separate Node.js server.
 
----
+## Live Cloudflare deployment
 
-### 🌐 Need an Easy Setup? Use the Online Builder!
-Instead of manually editing Lua code, you can use the official **Key System Builder** to generate your protected script and loader in seconds:
-👉 **[Open Key System Builder on oybofficial.com](https://oybofficial.com/keysystem)**
+- Website and API: https://tefeci-hub-site.adanalironaldo131.workers.dev
+- Health check: https://tefeci-hub-site.adanalironaldo131.workers.dev/health
+- LootLabs postback: https://tefeci-hub-site.adanalironaldo131.workers.dev/api/lootlabs/postback
 
----
+The Worker uses the Cloudflare D1 database `tefeci-hub-db` (EU jurisdiction, primary region EEUR). Its binding name is `DB`.
 
-## 📂 Source Code Files
-* 🖥️ **KeySystemUi.lua:** The main verification interface script. [View File](KeySystemUi.lua)
-* 🔒 **SecretCode.lua:** The protected payload executed upon successful validation. [View File](SecretCode.lua)
+## Files
 
-## 🔗 Required Services
-Before using this system, make sure you configure your credentials on:
-* 🛡️ **PlatoBoost:** [platoboost.app](https://platoboost.app/) *(Key generation and API verification)*
-* 💰 **LootLabs:** [lootlabs.gg](https://lootlabs.gg/) *(Monetized link distribution)*
+- `KeySystemUi.lua` — Roblox executor loader and 18-language WindUI key interface.
+- `SecretCode.lua` — optional client-side guard for the protected main payload.
+- `cloudflare/worker.js` — complete Cloudflare website + key API + LootLabs postback handler.
+- `cloudflare/migrations/0001_key_system.sql` — D1 schema.
+- `README.md` — deployment and configuration guide.
 
-## 🎥 Video Tutorial
-A complete walkthrough showing placement, service IDs, and testing:
-👉 **[Watch the Setup Tutorial on YouTube](https://youtu.be/nhj-zguVLhI)**
+## Supported languages
 
-## 🛠️ Quick Setup
-1. **Option A (Recommended):** Go to [oybofficial.com/keysystem](https://oybofficial.com/keysystem), paste your script, enter your PlatoBoost Service ID & Secret, and click **Build**.
-2. **Option B (Manual):**
-   - Place your protected script in `SecretCode.lua` and upload it to GitHub Raw.
-   - Configure `KeySystemUi.lua` with your Service ID, Secret, and Raw script URL.
-   - Distribute the loader to your players.
+Turkish, English, German, French, Spanish, Portuguese, Russian, Arabic, Chinese, Japanese, Korean, Italian, Polish, Dutch, Indonesian, Hindi, Vietnamese, and Thai.
 
-## 📜 Copyright & Terms
-Created by **OYB OFFICIAL**. Free to use and customize. Re-uploading or selling the raw code is prohibited.
+The loader detects Roblox locale on first launch, saves manual language selection, and updates the WindUI language immediately. Country flags are fetched from REST Countries, with a FlagCDN fallback.
+
+## Cloudflare setup
+
+### 1. D1 database
+
+The production database is already created and the schema is applied:
+
+- Database: `tefeci-hub-db`
+- Binding: `DB`
+- Tables: `sessions`, `pending`, `entitlements`, `used_postbacks`, `rate_limits`
+
+The database stores only hashed session/device tokens and key-system state. Access expires 24 hours after a valid LootLabs postback.
+
+### 2. Add the LootLabs API token as a Worker Secret
+
+In Cloudflare Dashboard:
+
+1. Open **Workers & Pages**.
+2. Select **tefeci-hub-site**.
+3. Open **Settings → Variables and Secrets**.
+4. Add or replace the secret named `LOOTLABS_API_TOKEN` with your real LootLabs API token.
+5. Save and deploy the updated Worker version if the dashboard requests it.
+
+A placeholder secret binding currently exists so the Worker can be deployed. **It is not a valid LootLabs token.** Replace it before expecting key links to generate.
+
+Optional Worker variables:
+- `LOOTLABS_TIER_ID` — default `1`
+- `LOOTLABS_TASK_COUNT` — default `1`
+- `LOOTLABS_THEME` — default `1`
+
+### 3. Configure LootLabs postback
+
+In LootLabs Advanced settings, enable Postback and paste this exact URL:
+
+```text
+https://tefeci-hub-site.adanalironaldo131.workers.dev/api/lootlabs/postback?click_id={CLICK_ID}&ip={IP}&unique_id={UNIQUE_ID}
+```
+
+Keep all three placeholders exactly as shown. LootLabs returns the link's `puid` as `click_id`; the Worker checks the click ID, reported IP, pending-link expiry, and unique postback ID before granting access.
+
+### 4. Loader configuration
+
+`KeySystemUi.lua` already points to the Cloudflare Worker API.
+
+Replace only `MainScriptURL` with the raw URL of the actual TEFECI HUB main payload. The main payload was not present in this repository, so that value remains a placeholder.
+
+## API routes
+
+- `GET /health` — Worker and D1 status.
+- `POST /api/key/start` — creates a LootLabs Content Locker link and session.
+- `GET /api/key/status?userId=...` — checks the 24-hour entitlement.
+- `GET /api/lootlabs/postback?click_id=...&ip=...&unique_id=...` — validates a completed task and grants access.
+- `GET /complete` — completion instructions page.
+
+## Security notes
+
+- LootLabs API token stays in Cloudflare Worker Secrets, never in the Lua client.
+- D1 stores SHA-256 hashes of session and device tokens.
+- One Roblox user ID is paired with one locally stored device ID.
+- Key-link creation is limited to 8 attempts per IP per minute.
+- Pending links expire after 2 hours; processed postback IDs are retained for 7 days.
+- A VPN/IP change between link creation and task completion can cause IP validation to fail.
+- Executor-side device files can be deleted or spoofed; this is a deterrent, not unbreakable client security.
+- `SecretCode.lua` is client-side only. Do not treat it as a substitute for server-side game authorization.
+
+## Deployment source
+
+The GitHub branch `feature/lootlabs-windui-key-system` is the source branch for this Cloudflare Worker. The PR remains a draft and has not been merged into `main`.
