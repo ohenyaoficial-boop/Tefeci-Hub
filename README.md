@@ -7,6 +7,7 @@ WindUI key gate with **18 languages**, API-fetched country flags, and a Node.js 
 - `KeySystemUi.lua` — Roblox executor loader and multilingual WindUI key screen.
 - `SecretCode.lua` — optional guard to place at the top of the protected main payload.
 - `server.js` — Railway backend and LootLabs postback receiver.
+- `cloudflare/worker.js` — TEFECI HUB public landing website, deployed on Cloudflare Workers.
 - `.env.example` — required Railway environment variables.
 
 ## Languages
@@ -24,6 +25,15 @@ https://restcountries.com/v3.1/alpha?codes=tr,us,de,fr,es,br,ru,sa,cn,jp,kr,it,p
 ```
 
 The returned PNG flag URLs are used as the WindUI window icon when the language changes. If the API is unavailable, the loader falls back to FlagCDN URLs.
+
+## Public website
+
+The landing website is deployed on Cloudflare Workers:
+
+- https://tefeci-hub-site.adanalironaldo131.workers.dev
+- Health endpoint: https://tefeci-hub-site.adanalironaldo131.workers.dev/health
+
+The website includes a responsive TEFECI HUB landing page, feature overview, setup steps, FAQ, and browser-language persistence. It is separate from the key API so the LootLabs secret remains server-side.
 
 ## 1. Deploy the backend to Railway
 
@@ -68,6 +78,8 @@ The key screen provides **GET KEY**, **VERIFY ACCESS**, a saved language selecto
 - IP matching is enabled. A VPN or network change between opening the key link and completing the task can cause an IP mismatch.
 - This is a client-executor key gate, not server-side Roblox game security. A determined client can modify local scripts; keep sensitive game authority on your own Roblox server.
 - The current repository did not contain the actual TEFECI HUB main payload URL. Configure it in the loader before distributing the script.
+- The Cloudflare landing page is live, but the Railway key API still requires your LootLabs API token and public Railway domain before real key generation can work.
+- Key creation is throttled to 8 attempts per IP per minute; LootLabs requests have a 12-second timeout.
 
 ## API
 
