@@ -12,8 +12,10 @@ The Worker uses the Cloudflare D1 database `tefeci-hub-db` (EU jurisdiction, pri
 
 ## Files
 
-- `KeySystemUi.lua` — Roblox executor loader and 18-language WindUI key interface.
-- `SecretCode.lua` — optional client-side guard for the protected main payload.
+- `HUB/main.lua` — public HUB bootstrap loader.
+- `HUB/KeySystemUi.lua` — 18-language WindUI key interface.
+- `HUB/SecretCode.lua` — optional client-side guard for the protected main payload.
+- `GAMES/<GameName>/main.lua` — independent game-specific scripts; this folder is a sibling of `HUB`, never nested inside it.
 - `cloudflare/worker.js` — complete Cloudflare website + key API + LootLabs postback handler.
 - `cloudflare/migrations/0001_key_system.sql` — D1 schema.
 - `README.md` — deployment and configuration guide.
@@ -65,7 +67,7 @@ Keep all three placeholders exactly as shown. LootLabs returns the link's `puid`
 
 ### 4. Loader configuration
 
-`KeySystemUi.lua` already points to the Cloudflare Worker API.
+`HUB/KeySystemUi.lua` already points to the Cloudflare Worker API.
 
 Replace only `MainScriptURL` with the raw URL of the actual TEFECI HUB main payload. The main payload was not present in this repository, so that value remains a placeholder.
 
@@ -95,12 +97,12 @@ The GitHub branch `feature/lootlabs-windui-key-system` is the source branch for 
 
 ## Game script modules
 
-The game-script folder is organized by game name. Add each supported game's entry script at `HUB/GAMES/<GameName>/main.lua`. The Adopt Me placeholder is already created at `HUB/GAMES/AdoptMe/main.lua`.
+The repository keeps the HUB and game scripts in separate top-level folders. Add each game's entry script at `GAMES/<GameName>/main.lua`. The Adopt Me placeholder is `GAMES/AdoptMe/main.lua`.
 
 Current branch raw loader (the file is intentionally empty until the Adopt Me script is added):
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/ohenyaoficial-boop/Tefeci-Hub/feature/lootlabs-windui-key-system/HUB/GAMES/AdoptMe/main.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/ohenyaoficial-boop/Tefeci-Hub/feature/lootlabs-windui-key-system/GAMES/AdoptMe/main.lua"))()
 ```
 
 When the development branch is merged into `main`, change the raw URL branch segment from `feature/lootlabs-windui-key-system` to `main`.
