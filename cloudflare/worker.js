@@ -129,8 +129,8 @@ select.addEventListener("change",function(){apply(this.value)});apply(initial);d
  const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function render(item){if(grid.querySelector('[data-placeid="'+item.placeId+'"]'))return;const card=document.createElement('article');card.className='game-card added-card';card.dataset.placeid=String(item.placeId);card.dataset.search=(item.name+' roblox').toLowerCase();card.dataset.category='simulation';card.innerHTML='<div class="game-art"><img class="roblox-cover" loading="lazy" referrerpolicy="no-referrer" src="'+esc(item.image)+'" alt="'+esc(item.name)+' game thumbnail"><span class="game-overlay">ROBLOX · GAME</span></div><div class="game-info"><div class="card-meta"><span class="library-tag">ROBLOX EXPERIENCE</span><span class="live-dot">API VERIFIED</span></div><h3>'+esc(item.name)+'</h3><p>Place ID: '+esc(item.placeId)+' · Official Roblox game information.</p><div class="game-actions"><button class="small-btn" type="button" disabled style="opacity:.55;cursor:not-allowed">Script not added</button></div></div>';grid.appendChild(card);}
  saved.forEach(render);
- async function add(){const id=input.value.trim();if(!/^\\d{1,20}$/.test(id)||Number(id)<=0){status.textContent='Enter a valid numeric Roblox Place ID.';return;}button.disabled=true;button.textContent='Loading…';status.textContent='Fetching game name and image from Roblox…';try{const response=await fetch('/api/roblox/game?placeId='+encodeURIComponent(id),{headers:{'accept':'application/json'}});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Roblox lookup failed.');const item={placeId:String(data.placeId),name:data.name,image:data.image};if(!saved.some(x=>String(x.placeId)===item.placeId)){saved.unshift(item);saved=saved.slice(0,30);localStorage.setItem(savedKey,JSON.stringify(saved));}render(item);status.textContent='Added: '+item.name+' — Roblox metadata loaded successfully.';input.value='';}catch(error){status.textContent=error.message||'Could not load Roblox game details.';}finally{button.disabled=false;button.textContent='＋ Add Game';}}
- button.addEventListener('click',add);input.addEventListener('keydown',e=>{if(e.key==='Enter')add();}
+ async function add(){const id=input.value.trim();if(!/^\d{1,20}$/.test(id)||Number(id)<=0){status.textContent='Enter a valid numeric Roblox Place ID.';return;}button.disabled=true;button.textContent='Loading…';status.textContent='Fetching game name and image from Roblox…';try{const response=await fetch('/api/roblox/game?placeId='+encodeURIComponent(id),{headers:{'accept':'application/json'}});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Roblox lookup failed.');const item={placeId:String(data.placeId),name:data.name,image:data.image};if(!saved.some(x=>String(x.placeId)===item.placeId)){saved.unshift(item);saved=saved.slice(0,30);localStorage.setItem(savedKey,JSON.stringify(saved));}render(item);status.textContent='Added: '+item.name+' — Roblox metadata loaded successfully.';input.value='';}catch(error){status.textContent=error.message||'Could not load Roblox game details.';}finally{button.disabled=false;button.textContent='＋ Add Game';}}
+ button.addEventListener('click',add);input.addEventListener('keydown',e=>{if(e.key==='Enter')add();});
 })();
 
 (function(){
@@ -145,8 +145,8 @@ select.addEventListener("change",function(){apply(this.value)});apply(initial);d
    status.textContent='Loadstring copied to clipboard.';button.textContent='Copied!';setTimeout(()=>button.textContent='Copy Loadstring',1600);
   }catch(e){status.textContent='Could not copy automatically. Please check clipboard permissions.';}
  }));
- const search=document.getElementById('scriptSearch');const cards=[...document.querySelectorAll('.game-card')];let category='all';
- function filter(){const q=search.value.toLowerCase().trim();cards.forEach(card=>{card.hidden=!(card.dataset.search.includes(q)&&(category==='all'||card.dataset.category===category));});}
+ const search=document.getElementById('scriptSearch');let category='all';
+ function filter(){const q=search.value.toLowerCase().trim();document.querySelectorAll('.game-card').forEach(card=>{card.hidden=!(card.dataset.search.includes(q)&&(category==='all'||card.dataset.category===category));});}
  search.addEventListener('input',filter);
  document.querySelectorAll('.filter-chip').forEach(chip=>chip.addEventListener('click',()=>{category=chip.dataset.filter;document.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===chip));filter();}));
 })();
@@ -373,7 +373,7 @@ export default {
   }
   if (url.pathname === "/api/roblox/game" && request.method === "GET") {
    const placeId=String(url.searchParams.get("placeId")||"");
-   if (!/^\\d{1,20}$/.test(placeId) || Number(placeId)<=0) return json({ok:false,error:"Enter a valid Roblox Place ID."},400);
+   if (!/^\d{1,20}$/.test(placeId) || Number(placeId)<=0) return json({ok:false,error:"Enter a valid Roblox Place ID."},400);
    try {
     const detailsResponse=await fetch("https://games.roblox.com/v1/games/multiget-place-details?placeIds="+encodeURIComponent(placeId),{headers:{"accept":"application/json"},signal:AbortSignal.timeout(10000)});
     if(!detailsResponse.ok) return json({ok:false,error:"Roblox game lookup failed (HTTP "+detailsResponse.status+")."},502);
