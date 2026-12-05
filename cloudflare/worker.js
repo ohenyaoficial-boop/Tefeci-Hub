@@ -386,7 +386,7 @@ export default {
    const query=String(url.searchParams.get("q")||"").trim().slice(0,80);
    if(query.length<2) return json({ok:false,error:"Search needs at least 2 characters."},400);
    try {
-    const searchUrl="https://apis.roblox.com/search-api/omni-search?searchQuery="+encodeURIComponent(query)+"&sessionId=tefeci-hub&pageType=all&限=10";
+    const searchUrl="https://apis.roblox.com/search-api/omni-search?searchQuery="+encodeURIComponent(query)+"&sessionId=tefeci-hub&pageType=all";
     const searchResponse=await fetch(searchUrl,{headers:{"accept":"application/json","user-agent":"TEFECI-HUB/1.0"},signal:AbortSignal.timeout(12000)});
     if(!searchResponse.ok) return json({ok:false,error:"Roblox search API returned HTTP "+searchResponse.status+"."},502);
     const payload=await searchResponse.json();
