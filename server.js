@@ -40,6 +40,21 @@ function loadDb() {
 }
 
 let db = loadDb();
+const startAttempts = new Map();
+
+function allowStart(ip) {
+  const now = Date.now();
+  const key = String(ip || "unknown");
+  let entry = startAttempts.get(key);
+  if (!entry || now - entry.startedAt >= 60_000) {
+    entry = { startedAt: now, count: 0 };
+    startAttempts.set(key, entry);
+  }
+  if (entry.count >= 8) return false;
+  entry.count += 1;
+  return true;
+}
+
 function saveDb() {
   const temp = DB_FILE + ".tmp";
   fs.writeFileSync(temp, JSON.stringify(db), { mode: 0o600 });
@@ -96,6 +111,9 @@ app.post("/api/key/start", async (req, res) => {
 
     const userId = String(req.body && req.body.userId || "");
     const deviceId = String(req.body && req.body.deviceId || "");
+    if (!allowStart(getClientIp(req))) {
+      return res.status(429).json({ ok: false, error: "Too many key requests. Please wait one minute." });
+    }
     if (!validUserId(userId) || !/^[a-zA-Z0-9_-]{12,100}$/.test(deviceId)) {
       return res.status(400).json({ ok: false, error: "Invalid user or device ID." });
     }
@@ -147,7 +165,8 @@ app.post("/api/key/start", async (req, res) => {
         "Authorization": "Bearer " + API_TOKEN,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(12_000)
     });
 
     const data = await apiResponse.json().catch(() => ({}));
@@ -205,8 +224,8 @@ app.get("/api/lootlabs/postback", (req, res) => {
   const reportedIp = String(req.query.ip || "").replace(/^::ffff:/, "");
   const uniqueId = String(req.query.unique_id || "");
 
-  if (!clickId || !reportedIp || !uniqueId) {
-    return res.status(400).type("text").send("missing parameters");
+  if (!/^[a-f0-9]{48}$/i.test(clickId) || !reportedIp || uniqueId.length < 1 || uniqueId.length > 255) {
+    return res.status(400).type("text").send("invalid parameters");
   }
   if (db.usedPostbacks[uniqueId]) {
     return res.status(200).type("text").send("already processed");
